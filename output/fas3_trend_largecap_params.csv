@@ -1,0 +1,15 @@
+strategy,test,trail,hold,train % per dag,train n
+breakout_long,2013-2014,4.0,60,0.024,1118
+breakout_long,2015-2016,4.0,60,0.063,1327
+breakout_long,2017-2018,4.0,60,0.025,1348
+breakout_long,2019-2020,4.0,60,0.035,1409
+breakout_long,2021-2022,4.0,60,0.055,1467
+breakout_long,2023-2024,4.0,60,0.058,1428
+breakout_long,2025-2026,4.0,60,0.043,1564
+donchian_long,2013-2014,4.0,60,0.01,735
+donchian_long,2015-2016,4.0,60,0.038,981
+donchian_long,2017-2018,4.0,60,0.02,925
+donchian_long,2019-2020,4.0,60,0.035,1022
+donchian_long,2021-2022,4.0,60,0.039,1054
+donchian_long,2023-2024,4.0,60,0.049,1060
+donchian_long,2025-2026,4.0,60,0.036,1075

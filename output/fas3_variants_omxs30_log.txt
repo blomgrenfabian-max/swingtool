@@ -1,0 +1,24 @@
+  1/30 ABB.ST        2/30 ADDT-B.ST        3/30 ALFA.ST        4/30 ASSA-B.ST        5/30 ATCO-A.ST        6/30 ATCO-B.ST        7/30 AZN.ST        8/30 BOL.ST        9/30 EPI-A.ST        10/30 EQT.ST        11/30 ERIC-B.ST        12/30 ESSITY-B.ST        13/30 EVO.ST        14/30 GETI-B.ST        15/30 HEXA-B.ST        16/30 HM-B.ST        17/30 INVE-B.ST        18/30 LIFCO-B.ST        19/30 NDA-SE.ST        20/30 NIBE-B.ST        21/30 SAAB-B.ST        22/30 SAND.ST        23/30 SCA-B.ST        24/30 SEB-A.ST        25/30 SHB-A.ST        26/30 SKF-B.ST        27/30 SWED-A.ST        28/30 TEL2-B.ST        29/30 TELIA.ST        30/30 VOLV-B.ST      
+
+=== Utbrott: starka nivåer och marknadsfilter, omxs30, affärer 2013-2026 ===
+(netto = aktie, 10 000 kr per affär, Avanza Mini + spread)
+       utgång       variant  affärer  träff %  netto/affär % 95 % intervall  netto %/dag  slump %/dag fördel mot slump %/dag (95 %) tydlig fördel
+     fast mål           bas      420     45.5           0.25 -0.35 .. +0.85        0.018        0.009              -0.035 .. +0.054           nej
+     fast mål         stark      390     46.7           0.40 -0.20 .. +1.01        0.028        0.009              -0.025 .. +0.062           nej
+     fast mål   bas+marknad      364     45.3          -0.02 -0.59 .. +0.55       -0.002        0.012              -0.056 .. +0.029           nej
+     fast mål stark+marknad      292     46.2           0.13 -0.52 .. +0.79        0.010        0.012              -0.051 .. +0.046           nej
+släpande stop           bas     1269     42.8           1.20 +0.61 .. +1.79        0.037        0.027              -0.008 .. +0.029           nej
+släpande stop         stark      814     44.5           1.41 +0.73 .. +2.10        0.043        0.027              -0.005 .. +0.036           nej
+släpande stop   bas+marknad     1052     42.5           1.00 +0.38 .. +1.61        0.031        0.022              -0.011 .. +0.028           nej
+släpande stop stark+marknad      643     43.2           1.03 +0.30 .. +1.76        0.032        0.022              -0.012 .. +0.032           nej
+
+=== Netto %/dag per period, släpande stop ===
+variant      bas  bas+marknad  slump  slump+marknad  stark  stark+marknad
+period                                                                   
+2013-2014  0.034        0.028  0.015          0.010  0.022          0.010
+2015-2016  0.041        0.050  0.029          0.035  0.095          0.136
+2017-2018  0.011       -0.010  0.024         -0.009  0.020         -0.032
+2019-2020  0.098        0.063  0.075          0.055  0.079          0.050
+2021-2022  0.060        0.090  0.044          0.071  0.061          0.065
+2023-2024 -0.010       -0.014 -0.001         -0.001 -0.005         -0.012
+2025-2026  0.022        0.012  0.004         -0.004  0.030          0.024

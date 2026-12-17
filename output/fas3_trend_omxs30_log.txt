@@ -1,0 +1,45 @@
+Trendföljning med släpande stop, 30 aktier (omxs30) ...
+  1/30 ABB.ST        2/30 ADDT-B.ST        3/30 ALFA.ST        4/30 ASSA-B.ST        5/30 ATCO-A.ST        6/30 ATCO-B.ST        7/30 AZN.ST        8/30 BOL.ST        9/30 EPI-A.ST        10/30 EQT.ST        11/30 ERIC-B.ST        12/30 ESSITY-B.ST        13/30 EVO.ST        14/30 GETI-B.ST        15/30 HEXA-B.ST        16/30 HM-B.ST        17/30 INVE-B.ST        18/30 LIFCO-B.ST        19/30 NDA-SE.ST        20/30 NIBE-B.ST        21/30 SAAB-B.ST        22/30 SAND.ST        23/30 SCA-B.ST        24/30 SEB-A.ST        25/30 SHB-A.ST        26/30 SKF-B.ST        27/30 SWED-A.ST        28/30 TEL2-B.ST        29/30 TELIA.ST        30/30 VOLV-B.ST      
+
+=== Valda parametrar per testfönster ===
+     strategy      test  trail  hold  train % per dag  train n
+breakout_long 2013-2014    4.0    60            0.027      461
+breakout_long 2015-2016    4.0    60            0.054      527
+breakout_long 2017-2018    4.0    60            0.022      514
+breakout_long 2019-2020    4.0    40            0.029      573
+breakout_long 2021-2022    3.0    60            0.055      648
+breakout_long 2023-2024    3.0    60            0.062      634
+breakout_long 2025-2026    4.0    60            0.050      552
+donchian_long 2013-2014    4.0    60           -0.006      288
+donchian_long 2015-2016    4.0    60            0.007      361
+donchian_long 2017-2018    4.0    60            0.006      318
+donchian_long 2019-2020    4.0    60            0.010      344
+donchian_long 2021-2022    4.0    60            0.027      345
+donchian_long 2023-2024    4.0    60            0.035      359
+donchian_long 2025-2026    4.0    60            0.039      367
+
+=== OUT-OF-SAMPLE 2013-2026, per affär à 10 000 kr ===
+        regel  affärer  träff %  snittvinst %  snittförlust %  brutto %  netto aktie % 95 % intervall  cert X2 %  cert X5 %  snitt dagar  netto %/dag  slump %/dag  slår slump (av 10) fördel mot slump %/dag (95 %)
+breakout_long     1361     43.1          9.31           -5.29      1.59           0.99 +0.48 .. +1.51       2.54       6.91         28.7        0.035        0.026                  10              -0.010 .. +0.026
+donchian_long      835     41.1          9.22           -5.14      1.36           0.76 +0.15 .. +1.37       1.83       3.59         33.2        0.023        0.026                   3              -0.022 .. +0.015
+
+=== Netto % per positionsdag per testfönster (aktie) ===
+strategy   breakout_long  donchian_long  breakout_long (slump, samma param.)  donchian_long (slump, samma param.)
+window                                                                                                           
+2013-2014          0.035          0.011                                0.010                                0.010
+2015-2016          0.045          0.050                                0.029                                0.029
+2017-2018          0.004         -0.027                                0.024                                0.024
+2019-2020          0.090          0.053                                0.070                                0.075
+2021-2022          0.070          0.074                                0.064                                0.044
+2023-2024         -0.023         -0.010                               -0.012                               -0.001
+2025-2026          0.026          0.009                                0.008                                0.008
+
+=== PORTFÖLJ 2013-2026: max 5 positioner à 10 000 kr ===
+                                            affärer tagna  total %  årlig %  max DD %
+OMXS30 inkl. ~3,5 % utd./år (köp & behåll)            NaN    373.3     11.8     -31.8
+         Alla aktier i listan, lika viktat            NaN    838.6     17.4     -32.0
+                     breakout_long (aktie)          516.0    165.7      7.3     -14.1
+                   breakout_long (cert X2)          516.0    395.4     12.2     -17.4
+                     donchian_long (aktie)          375.0     38.5      2.4     -20.5
+                   donchian_long (cert X2)          375.0    101.4      5.1     -30.4
+                  Slump i upptrend (aktie)          423.0    150.0      6.8     -12.0

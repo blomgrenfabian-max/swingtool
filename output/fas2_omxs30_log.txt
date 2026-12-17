@@ -1,0 +1,65 @@
+Simulerar 30 aktier (omxs30) ...
+  1/30 ABB.ST  2/30 ADDT-B.ST  3/30 ALFA.ST  4/30 ASSA-B.ST  5/30 ATCO-A.ST  6/30 ATCO-B.ST  7/30 AZN.ST  8/30 BOL.ST  9/30 EPI-A.ST  10/30 EQT.ST  11/30 ERIC-B.ST  12/30 ESSITY-B.ST  13/30 EVO.ST  14/30 GETI-B.ST  15/30 HEXA-B.ST  16/30 HM-B.ST  17/30 INVE-B.ST  18/30 LIFCO-B.ST  19/30 NDA-SE.ST  20/30 NIBE-B.ST  21/30 SAAB-B.ST  22/30 SAND.ST  23/30 SCA-B.ST  24/30 SEB-A.ST  25/30 SHB-A.ST  26/30 SKF-B.ST  27/30 SWED-A.ST  28/30 TEL2-B.ST  29/30 TELIA.ST  30/30 VOLV-B.ST
+
+=== Valda parametrar per testfönster (valda på de 6 föregående åren) ===
+       strategy      test   k  min_rr  train_mean_%  train_n
+  breakout_long 2013-2014 1.5     3.0          0.77      111
+  breakout_long 2015-2016 1.5     3.0          0.83      148
+  breakout_long 2017-2018 1.5     3.0          0.51      145
+  breakout_long 2019-2020 1.5     2.0          0.52      179
+  breakout_long 2021-2022 1.5     2.0          0.09      181
+  breakout_long 2023-2024 1.5     1.0          0.33      277
+  breakout_long 2025-2026 1.5     2.0          0.12      170
+  pullback_long 2013-2014 1.5     1.5         -0.20      158
+  pullback_long 2015-2016 1.5     2.0          0.28      143
+  pullback_long 2017-2018 1.5     2.0          0.15      152
+  pullback_long 2019-2020 1.5     2.0          0.30      179
+  pullback_long 2021-2022 1.5     3.0          0.21      146
+  pullback_long 2023-2024 1.5     2.0         -0.01      189
+  pullback_long 2025-2026 1.5     1.5         -0.34      253
+breakdown_short 2013-2014 0.5     1.0         -0.18      310
+breakdown_short 2015-2016 0.5     2.0         -0.67       80
+breakdown_short 2017-2018 1.0     1.5         -0.02       38
+breakdown_short 2019-2020 1.5     1.0         -0.09       53
+breakdown_short 2021-2022 1.5     1.5          0.76       32
+breakdown_short 2023-2024 1.5     1.5          1.81       30
+breakdown_short 2025-2026 0.5     1.5         -0.26      189
+    rally_short 2013-2014 0.5     1.0         -0.79      538
+    rally_short 2015-2016 0.5     1.0         -0.71      395
+    rally_short 2017-2018 1.0     1.5          1.33       60
+    rally_short 2019-2020 0.5     1.5         -0.22      299
+    rally_short 2021-2022 0.5     1.0         -0.76      585
+    rally_short 2023-2024 0.5     1.0         -0.62      618
+    rally_short 2025-2026 0.5     1.0         -0.87      627
+
+=== OUT-OF-SAMPLE 2013-2026, per affär à 10 000 kr ===
+(netto 'huvud' = aktie med Mini-courtage för lång, bear-cert X2 för kort)
+          regel  affärer  per år  träff %  snittvinst %  snittförlust %  brutto %  netto % (huvud) 95 % intervall  aktie %  cert X2 %  cert X5 %  slump netto %  slår slump (av 10)  snitt dagar
+  breakout_long      439    31.4     45.1          5.40           -4.35      0.65             0.05 -0.52 .. +0.62     0.05       0.84       2.51           0.06                   4         13.2
+  pullback_long      436    31.1     44.7          5.57           -4.20      0.77             0.17 -0.38 .. +0.73     0.17       1.05       2.64           0.06                   9         13.0
+breakdown_short      230    16.4     31.3          7.34           -4.55     -0.22            -0.82 -1.78 .. +0.13      NaN      -0.82      -1.99          -1.28                  10          4.9
+    rally_short     1154    82.4     34.8          5.45           -4.03     -0.18            -0.72 -1.04 .. -0.41      NaN      -0.72      -1.65          -0.59                   0          3.1
+
+=== Netto % per affär per testfönster (huvudinstrument) ===
+strategy   breakdown_short  breakout_long  pullback_long  rally_short
+window                                                               
+2013-2014            -0.32           0.66           0.03         0.17
+2015-2016            -0.61           1.09           1.01        -0.66
+2017-2018            -2.39          -0.53          -0.09        -0.57
+2019-2020            -0.03          -0.32          -0.29        -1.59
+2021-2022             5.92           1.49           0.61        -0.35
+2023-2024            -8.43          -0.95          -1.75        -0.94
+2025-2026            -0.67          -0.24           1.67        -0.97
+
+=== PORTFÖLJ 2013-2026: max 5 positioner à 10 000 kr, 50 000 kr kapital ===
+(ledigt kapital ger ingen ränta i simuleringen)
+                                            affärer tagna  total %  årlig %  max DD %
+OMXS30 inkl. ~3,5 % utd./år (köp & behåll)            NaN    373.3     11.8     -31.8
+                     breakout_long (aktie)          412.0     11.0      0.8     -23.7
+                   breakout_long (cert X2)          412.0     83.6      4.5     -30.3
+                     pullback_long (aktie)          409.0     15.6      1.0     -26.6
+                   pullback_long (cert X2)          409.0     88.5      4.6     -30.5
+                 breakdown_short (cert X2)          230.0    -37.9     -3.4     -38.7
+                     rally_short (cert X2)         1084.0   -100.0   -100.0    -100.0
+
+Sparat i /home/user/swingtool/output/ (affärer, sammanfattning, graf, params_<lista>.json för skannern)

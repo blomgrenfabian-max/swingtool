@@ -1,0 +1,10 @@
+# Kärnberoenden (Python 3.11+, testat med 3.13)
+yfinance>=0.2.60        # gratis kursdata från Yahoo Finance
+pandas>=2.2
+numpy>=1.26
+matplotlib>=3.8         # grafer
+backtesting>=0.6.4      # backtest-motor (backtesting.py)
+exchange_calendars>=4.5 # Stockholmsbörsens handelskalender, för att kontrollera saknade dagar
+tabulate>=0.9        # tabeller i markdown-rapporten (skannern)
+requests>=2.31        # Telegram-meddelanden
+plotly>=5.20         # interaktiva grafer på webbsidan

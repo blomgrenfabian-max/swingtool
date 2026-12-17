@@ -1,0 +1,48 @@
+Relativ styrka, 96 aktier (largecap), top 5, byte varje månad ...
+
+=== Valda parametrar per testfönster ===
+     test  lookback  marknadsfilter  träning total %
+2013-2014       252            True            114.2
+2015-2016       252           False            498.7
+2017-2018       252           False            234.3
+2019-2020        63           False            287.3
+2021-2022       252           False            594.9
+2023-2024       252           False            431.7
+2025-2026       252           False            439.8
+
+=== Alla kombinationer, hela perioden 2008-2026 (INTE out-of-sample, bara för översikt) ===
+ lookback  marknadsfilter  affärer  total %  årlig %  max DD %
+       63           False      979   1487.4     15.7     -45.7
+       63            True      709    497.7      9.9     -45.9
+      126           False      666    704.0     11.6     -56.5
+      126            True      509    396.6      8.8     -50.0
+      252           False      456   2756.3     19.4     -49.2
+      252            True      361   1578.4     16.0     -33.4
+
+=== OUT-OF-SAMPLE 2013-2026, 50 000 kr ===
+                                            total %  årlig %  max DD %
+OMXS30 inkl. ~3,5 % utd./år (köp & behåll)    373.3     11.8     -31.8
+         Alla aktier i listan, lika viktat    925.8     18.2     -36.6
+       Relativ styrka top 5 (walk-forward)    998.8     18.8     -47.5
+    Slumpvisa 5 aktier (ett av 20 exempel)    473.8     13.3     -48.7
+
+Slumpportföljer (20 st): årlig avkastning median 18.3 %, spann 12.6 .. 23.7 %. Relativ styrka slår 11 av 20.
+Antal affärer 2008-2026: relativ styrka 456 (senast valda param.), slump i snitt 270.
+
+=== Avkastning per år (%) ===
+      OMXS30 inkl. ~3,5 % utd./år (köp & behåll)  Alla aktier i listan, lika viktat  Relativ styrka top 5 (walk-forward)  Slumpvisa 5 aktier (ett av 20 exempel)
+Date                                                                                                                                                            
+2013                                        22.1                               33.7                                 52.8                                    45.7
+2014                                        13.7                               25.3                                 38.1                                    19.9
+2015                                         2.3                               28.3                                 38.7                                    11.0
+2016                                         8.6                               16.4                                 -4.1                                    17.3
+2017                                         7.6                               17.4                                 16.1                                    11.2
+2018                                        -7.5                                1.9                                  9.5                                   -10.7
+2019                                        30.2                               49.0                                 30.2                                    60.8
+2020                                         9.6                               30.3                                 82.0                                   -15.4
+2021                                        33.7                               41.7                                 79.2                                    46.2
+2022                                       -12.5                              -24.0                                -43.2                                   -27.7
+2023                                        21.5                               23.7                                 21.3                                    31.9
+2024                                         7.2                                9.6                                  6.4                                    20.6
+2025                                        20.2                                8.5                                 -5.4                                     2.5
+2026                                        18.1                               11.5                                  4.6                                     8.2

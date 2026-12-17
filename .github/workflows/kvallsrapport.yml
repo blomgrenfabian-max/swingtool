@@ -1,0 +1,62 @@
+# Bygger webbsidan och skickar Telegram-larm varje vardagskväll.
+#
+# Engångsinställning i repot på github.com:
+#  1. Settings -> Pages -> "Build and deployment" -> Source: "GitHub Actions"
+#  2. Settings -> Secrets and variables -> Actions -> New repository secret
+#       TELEGRAM_BOT_TOKEN  = token från @BotFather
+#       TELEGRAM_CHAT_ID    = ditt chat-id (se swing/notify.py)
+#     (utan dessa byggs sidan ändå, men inga larm skickas)
+# Testkör: fliken Actions -> "Kvällsrapport" -> "Run workflow".
+name: Kvällsrapport
+
+on:
+  schedule:
+    # Tiden anges i UTC: 17:20 UTC = 18:20 svensk vintertid / 19:20 sommartid.
+    # GitHub kan starta schemalagda körningar med några minuters fördröjning.
+    - cron: "20 17 * * 1-5"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Bygg webbsidan
+        run: python scripts/build_site.py
+      - name: Skicka Telegram-larm
+        continue-on-error: true          # ett Telegram-fel ska inte stoppa sidan
+        run: python scripts/evening.py
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

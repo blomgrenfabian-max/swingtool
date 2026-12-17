@@ -1,0 +1,35 @@
+# Inställningar för kvällsrapporten (scripts/evening.py).
+# Ändra fritt. Tickers i Yahoos format: BOL.ST, INVE-B.ST, VOLV-B.ST ...
+
+# Aktierna du vill bevaka (får Telegram-larm och visas först på webbsidan)
+watchlist = [
+    "BOL.ST", "INVE-B.ST", "VOLV-B.ST", "AZN.ST",       # dina första + AstraZeneca
+    "ABB.ST", "ATCO-A.ST", "SAAB-B.ST", "ERIC-B.ST",     # industri, försvar, telekom
+    "HEXA-B.ST", "EVO.ST", "HM-B.ST", "EQT.ST",          # tech, spel, handel, förvaltning
+    "SEB-A.ST", "SAND.ST", "NIBE-B.ST", "SINCH.ST",      # bank, verkstad, energi, mjukvara
+]
+
+# Lista som används för att räkna relativ styrka (rangordning): "omxs30" eller "largecap"
+rank_universe = "largecap"
+
+[alerts]
+# Larma när stängningen ligger så här nära en stöd/motståndsnivå (i ATR, dagsrörelser)
+near_level_atr = 0.5
+# Ett "brott" av en nivå räknas först när stängningen är minst så här långt förbi (i ATR)
+break_margin_atr = 0.2
+# Larma när volymen är minst så här många gånger 20-dagarssnittet
+volume_spike = 2.0
+# RSI-gränser
+rsi_high = 70
+rsi_low = 30
+
+[telegram]
+# Token och chat-id läggs ALDRIG här, utan i miljövariablerna
+#   TELEGRAM_BOT_TOKEN och TELEGRAM_CHAT_ID  (se README).
+enabled = true
+# Skicka graf för aktier som har larm
+send_charts = false
+# Ta med "Nära stöd/motstånd" i larmen? (blir många; de syns alltid på webbsidan)
+include_near = false
+# Skicka meddelande även när inget hänt ("Inga larm idag")
+send_when_quiet = false

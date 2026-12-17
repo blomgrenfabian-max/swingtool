@@ -1,0 +1,5 @@
+regel,affärer,per år,träff %,snittvinst %,snittförlust %,brutto %,netto % (huvud),95 % intervall,aktie %,cert X2 %,cert X5 %,slump netto %,slår slump (av 10),snitt dagar
+breakout_long,439,31.4,45.1,5.4,-4.35,0.65,0.05,-0.52 .. +0.62,0.05,0.84,2.51,0.06,4,13.2
+pullback_long,436,31.1,44.7,5.57,-4.2,0.77,0.17,-0.38 .. +0.73,0.17,1.05,2.64,0.06,9,13.0
+breakdown_short,230,16.4,31.3,7.34,-4.55,-0.22,-0.82,-1.78 .. +0.13,,-0.82,-1.99,-1.28,10,4.9
+rally_short,1154,82.4,34.8,5.45,-4.03,-0.18,-0.72,-1.04 .. -0.41,,-0.72,-1.65,-0.59,0,3.1

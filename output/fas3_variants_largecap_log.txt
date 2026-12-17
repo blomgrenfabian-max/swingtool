@@ -1,0 +1,24 @@
+  1/96 ABB.ST        2/96 ADDT-B.ST        3/96 ALFA.ST        4/96 ASSA-B.ST        5/96 ATCO-A.ST        6/96 ATCO-B.ST        7/96 AZN.ST        8/96 BOL.ST        9/96 EPI-A.ST        10/96 EQT.ST        11/96 ERIC-B.ST        12/96 ESSITY-B.ST        13/96 EVO.ST        14/96 GETI-B.ST        15/96 HEXA-B.ST        16/96 HM-B.ST        17/96 INVE-B.ST        18/96 LIFCO-B.ST        19/96 NDA-SE.ST        20/96 NIBE-B.ST        21/96 SAAB-B.ST        22/96 SAND.ST        23/96 SCA-B.ST        24/96 SEB-A.ST        25/96 SHB-A.ST        26/96 SKF-B.ST        27/96 SWED-A.ST        28/96 TEL2-B.ST        29/96 TELIA.ST        30/96 VOLV-B.ST        31/96 AAK.ST        32/96 AFRY.ST        33/96 ALIF-B.ST        34/96 ALIV-SDB.ST        35/96 ALLEI.ST        36/96 ARJO-B.ST        37/96 ATRLJ-B.ST        38/96 AXFO.ST        39/96 AZA.ST        40/96 BALD-B.ST        41/96 BEIJ-B.ST        42/96 BETS-B.ST        43/96 BILL.ST        44/96 BRAV.ST        45/96 BUFAB.ST        46/96 CAMX.ST        47/96 CAST.ST        48/96 CATE.ST        49/96 DOM.ST        50/96 EKTA-B.ST        51/96 ELUX-B.ST        52/96 EMBRAC-B.ST        53/96 FABG.ST        54/96 HMS.ST        55/96 HOLM-B.ST        56/96 HPOL-B.ST        57/96 HUFV-A.ST        58/96 HUSQ-B.ST        59/96 INDT.ST        60/96 INDU-C.ST        61/96 INSTAL.ST        62/96 INTRUM.ST        63/96 JM.ST        64/96 KINV-B.ST        65/96 LAGR-B.ST        66/96 LATO-B.ST        67/96 LOOMIS.ST        68/96 LUND-B.ST        69/96 MCOV-B.ST        70/96 MTRS.ST        71/96 MYCR.ST        72/96 NCC-B.ST        73/96 NOLA-B.ST        74/96 PEAB-B.ST        75/96 PNDX-B.ST        76/96 SAGA-B.ST        77/96 SAVE.ST        78/96 SDIP-B.ST        79/96 SECT-B.ST        80/96 SECU-B.ST        81/96 SINCH.ST        82/96 SKA-B.ST        83/96 SOBI.ST        84/96 SSAB-A.ST        85/96 STE-R.ST        86/96 STOR-B.ST        87/96 SWEC-B.ST        88/96 SYSR.ST        89/96 THULE.ST        90/96 TREL-B.ST        91/96 TRUE-B.ST        92/96 VIMIAN.ST        93/96 VITR.ST        94/96 VOLCAR-B.ST        95/96 WALL-B.ST        96/96 WIHL.ST      
+
+=== Utbrott: starka nivåer och marknadsfilter, largecap, affärer 2013-2026 ===
+(netto = aktie, 10 000 kr per affär, Avanza Mini + spread)
+       utgång       variant  affärer  träff %  netto/affär % 95 % intervall  netto %/dag  slump %/dag fördel mot slump %/dag (95 %) tydlig fördel
+     fast mål           bas     1080     44.4           0.23 -0.18 .. +0.64        0.017        0.014              -0.029 .. +0.034           nej
+     fast mål         stark     1046     45.1           0.30 -0.10 .. +0.71        0.022        0.014              -0.023 .. +0.037           nej
+     fast mål   bas+marknad      899     43.8           0.06 -0.36 .. +0.49        0.005        0.011              -0.038 .. +0.026           nej
+     fast mål stark+marknad      794     43.5           0.03 -0.41 .. +0.47        0.002        0.011              -0.042 .. +0.023           nej
+släpande stop           bas     3457     43.0           1.20 +0.81 .. +1.59        0.036        0.034              -0.009 .. +0.014           nej
+släpande stop         stark     2138     44.1           1.22 +0.76 .. +1.67        0.036        0.034              -0.011 .. +0.015           nej
+släpande stop   bas+marknad     2811     41.9           0.89 +0.49 .. +1.30        0.027        0.026              -0.012 .. +0.012           nej
+släpande stop stark+marknad     1681     42.5           0.73 +0.25 .. +1.22        0.022        0.026              -0.019 .. +0.010           nej
+
+=== Netto %/dag per period, släpande stop ===
+variant      bas  bas+marknad  slump  slump+marknad  stark  stark+marknad
+period                                                                   
+2013-2014  0.072        0.062  0.070          0.065  0.077          0.069
+2015-2016  0.028        0.010  0.026          0.014  0.066          0.077
+2017-2018  0.009       -0.011  0.024         -0.013  0.019         -0.011
+2019-2020  0.120        0.088  0.096          0.076  0.105          0.058
+2021-2022  0.035        0.054  0.045          0.060  0.019          0.012
+2023-2024 -0.025       -0.028 -0.021         -0.023 -0.025         -0.026
+2025-2026  0.009       -0.000 -0.024         -0.026 -0.001         -0.001

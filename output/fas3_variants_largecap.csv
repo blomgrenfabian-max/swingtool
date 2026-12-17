@@ -1,0 +1,9 @@
+utgång,variant,affärer,träff %,netto/affär %,95 % intervall,netto %/dag,slump %/dag,fördel mot slump %/dag (95 %),tydlig fördel
+fast mål,bas,1080,44.4,0.23,-0.18 .. +0.64,0.017,0.014,-0.029 .. +0.034,nej
+fast mål,stark,1046,45.1,0.3,-0.10 .. +0.71,0.022,0.014,-0.023 .. +0.037,nej
+fast mål,bas+marknad,899,43.8,0.06,-0.36 .. +0.49,0.005,0.011,-0.038 .. +0.026,nej
+fast mål,stark+marknad,794,43.5,0.03,-0.41 .. +0.47,0.002,0.011,-0.042 .. +0.023,nej
+släpande stop,bas,3457,43.0,1.2,+0.81 .. +1.59,0.036,0.034,-0.009 .. +0.014,nej
+släpande stop,stark,2138,44.1,1.22,+0.76 .. +1.67,0.036,0.034,-0.011 .. +0.015,nej
+släpande stop,bas+marknad,2811,41.9,0.89,+0.49 .. +1.30,0.027,0.026,-0.012 .. +0.012,nej
+släpande stop,stark+marknad,1681,42.5,0.73,+0.25 .. +1.22,0.022,0.026,-0.019 .. +0.010,nej
