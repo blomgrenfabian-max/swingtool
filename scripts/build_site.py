@@ -154,7 +154,18 @@ def chart(r) -> str:
                       annotation_text=f"{kr(lv.price)} ({lv.touches}x)",
                       annotation_position="top left", annotation_font_color=color,
                       annotation_font_size=11)
-    colors = ["#15803d" if c >= o else "#b91c1c" for o, c in zip(df.Open, df.Close)]
+    # Grafen visar de starkaste nivåerna. Närmaste stöd/motstånd (som visas i
+    # rutorna ovanför) kan vara en svagare nivå – rita då ut den också.
+    drawn = [lv.price for lv in r["key_levels"]]
+    for price in (r["support"], r["resistance"]):
+        if price and not any(abs(price / p - 1) < 0.002 for p in drawn):
+            color = "#15803d" if price < r["close"] else "#b91c1c"
+            fig.add_hline(y=price, line_color=color, line_dash="dot", line_width=1.1,
+                          opacity=0.8, row=1, col=1,
+                          annotation_text=f"{kr(price)} (närmaste)",
+                          annotation_position="top left", annotation_font_color=color,
+                          annotation_font_size=11)
+    colors =["#15803d" if c >= o else "#b91c1c" for o, c in zip(df.Open, df.Close)]
     fig.add_trace(go.Bar(x=df.index, y=df.Volume, name="Volym", marker_color=colors, opacity=0.6),
                   row=2, col=1)
     fig.add_trace(go.Scatter(x=df.index, y=df.VolMA20, name="Volym snitt 20d",
@@ -180,20 +191,26 @@ def chart(r) -> str:
     fig.update_yaxes(title_text="SEK", row=1, col=1)
     fig.update_yaxes(title_text="RSI", range=[0, 100], row=3, col=1)
     # Startläge: y-axeln anpassad efter de visade 6 månaderna
+    # och utökad så att närmaste stöd och motstånd alltid syns.
+    near = [x for x in (r["support"], r["resistance"]) if x]
     vis = df.loc[start:]
-    pad = (vis.High.max() - vis.Low.min()) * 0.06
-    fig.update_yaxes(range=[vis.Low.min() - pad, vis.High.max() + pad], row=1, col=1)
-    return fig.to_html(full_html=False, include_plotlyjs="cdn", post_script=FIT_Y_JS,
+    lo, hi = min([vis.Low.min()] + near), max([vis.High.max()] + near)
+    pad = (hi - lo) * 0.06
+    fig.update_yaxes(range=[lo - pad, hi + pad], row=1, col=1)
+    js = FIT_Y_JS.replace("NEAR_LEVELS", json.dumps([round(float(x), 2) for x in near]))
+    return fig.to_html(full_html=False, include_plotlyjs="cdn", post_script=js,
                        config={"displaylogo": False, "responsive": True, "locale": "sv"})
 
 
 # När man väljer en annan period (knapparna eller zoom) skalas kursaxeln om efter
-# högsta/lägsta kurs i den synliga perioden. Plotly gör inte det av sig självt.
+# högsta/lägsta kurs i den synliga perioden (plus närmaste stöd/motstånd).
+# Plotly gör inte det av sig självt.
 FIT_Y_JS = """
 var gd = document.getElementById('{plot_id}');
 function fitY() {
   var xr = gd._fullLayout.xaxis.range, t = gd._fullData[0];
   var a = new Date(xr[0]), b = new Date(xr[1]), lo = Infinity, hi = -Infinity;
+  NEAR_LEVELS.forEach(function (v) { lo = Math.min(lo, v); hi = Math.max(hi, v); });
   for (var i = 0; i < t.x.length; i++) {
     var d = new Date(t.x[i]);
     if (d >= a && d <= b) { lo = Math.min(lo, t.low[i]); hi = Math.max(hi, t.high[i]); }

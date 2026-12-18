@@ -79,7 +79,10 @@ def clean_data(df: pd.DataFrame) -> pd.DataFrame:
     cal = xc.get_calendar("XSTO", start=min(df.index[0], pd.Timestamp("2000-01-01")))
     sessions = cal.sessions_in_range(df.index[0], df.index[-1]).tz_localize(None)
     stale = (df["Volume"] == 0) & (df["Close"] == df["Close"].shift())
-    keep = df.index.isin(sessions) & ~stale
+    # Yahoo levererar ibland dagens rad med tom stängningskurs (NaN) en stund
+    # efter stängning. En sådan rad förstör nivåer och indikatorer – ta bort den.
+    incomplete = df[["Open", "High", "Low", "Close"]].isna().any(axis=1)
+    keep = df.index.isin(sessions) & ~stale & ~incomplete
     return drop_before_bad_jumps(df[keep])
 
 
