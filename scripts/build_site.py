@@ -54,9 +54,12 @@ h1 { font-size:22px; margin:0; } h2 { font-size:18px; margin:24px 0 10px; }
          margin:2px 4px 2px 0; border:1px solid; }
 .badge.up { border-color:var(--up); } .badge.down { border-color:var(--down); }
 .badge.info { color:var(--info); border-color:var(--info); }
-.facts { display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:8px; }
+.facts { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:8px; }
+.cols { display:grid; grid-template-columns:3fr 2fr; gap:20px; align-items:start; }
+@media (max-width:900px) { .cols { grid-template-columns:1fr; } }
+h2 .price { margin-left:12px; } details summary { cursor:pointer; color:var(--muted, #64748b); }
 .facts div { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:8px 10px; }
-.facts b { display:block; font-size:16px; }
+.facts b { display:block; font-size:16px; white-space:nowrap; }
 table { width:100%; border-collapse:collapse; background:var(--card); font-size:14px; }
 th, td { padding:6px 8px; border-bottom:1px solid var(--line); text-align:right; white-space:nowrap; }
 th:first-child, td:first-child { text-align:left; }
@@ -137,60 +140,81 @@ def trend_text(r) -> tuple[str, str]:
 def chart(r) -> str:
     """Interaktiv graf: candlesticks + MA + nivåer, volym, RSI."""
     df = r["df"].iloc[-504:]                     # ~2 år
-    fig = make_subplots(rows=3, cols=1, shared_xaxes=True, vertical_spacing=0.03,
-                        row_heights=[0.62, 0.16, 0.22])
+    up_c, down_c = "#16a34a", "#dc2626"
+    fig = make_subplots(rows=3, cols=1, shared_xaxes=True, vertical_spacing=0.025,
+                        row_heights=[0.68, 0.13, 0.19])
+    # Fyllda staplar i samma färg som kanten blir tydligare än Plotlys halvgenomskinliga standard
     fig.add_trace(go.Candlestick(x=df.index, open=df.Open, high=df.High, low=df.Low,
                                  close=df.Close, name="Kurs",
-                                 increasing_line_color="#15803d", decreasing_line_color="#b91c1c"),
+                                 increasing=dict(line=dict(color=up_c, width=1), fillcolor=up_c),
+                                 decreasing=dict(line=dict(color=down_c, width=1), fillcolor=down_c)),
                   row=1, col=1)
-    fig.add_trace(go.Scatter(x=df.index, y=df.MA50, name="MA50", line=dict(color="#2563eb", width=1.4)),
+    fig.add_trace(go.Scatter(x=df.index, y=df.MA50, name="MA50", line=dict(color="#2563eb", width=1.6)),
                   row=1, col=1)
-    fig.add_trace(go.Scatter(x=df.index, y=df.MA200, name="MA200", line=dict(color="#dc2626", width=1.4)),
+    fig.add_trace(go.Scatter(x=df.index, y=df.MA200, name="MA200", line=dict(color="#f59e0b", width=1.6)),
                   row=1, col=1)
+
+    def level(price, text, color, dash):
+        """Horisontell linje + etikett i högermarginalen (täcker inte staplarna)."""
+        fig.add_hline(y=price, line_color=color, line_dash=dash, line_width=1.2, opacity=0.85,
+                      row=1, col=1)
+        fig.add_annotation(xref="paper", yref="y", x=1.0, y=price, xanchor="left", showarrow=False,
+                           text=text, font=dict(size=11, color=color), bgcolor="white",
+                           bordercolor=color, borderwidth=1, borderpad=2)
+
     for lv in r["key_levels"]:
         color = "#15803d" if lv.price < r["close"] else "#b91c1c"
-        fig.add_hline(y=lv.price, line_color=color, line_dash="dash", line_width=1.3,
-                      opacity=0.9, row=1, col=1,
-                      annotation_text=f"{kr(lv.price)} ({lv.touches}x)",
-                      annotation_position="top left", annotation_font_color=color,
-                      annotation_font_size=11)
+        level(lv.price, f"{kr(lv.price)} ({lv.touches}x)", color, "dash")
     # Grafen visar de starkaste nivåerna. Närmaste stöd/motstånd (som visas i
-    # rutorna ovanför) kan vara en svagare nivå – rita då ut den också.
+    # rutorna) kan vara en svagare nivå – rita då ut den också.
     drawn = [lv.price for lv in r["key_levels"]]
     for price in (r["support"], r["resistance"]):
         if price and not any(abs(price / p - 1) < 0.002 for p in drawn):
             color = "#15803d" if price < r["close"] else "#b91c1c"
-            fig.add_hline(y=price, line_color=color, line_dash="dot", line_width=1.1,
-                          opacity=0.8, row=1, col=1,
-                          annotation_text=f"{kr(price)} (närmaste)",
-                          annotation_position="top left", annotation_font_color=color,
-                          annotation_font_size=11)
-    colors =["#15803d" if c >= o else "#b91c1c" for o, c in zip(df.Open, df.Close)]
-    fig.add_trace(go.Bar(x=df.index, y=df.Volume, name="Volym", marker_color=colors, opacity=0.6),
-                  row=2, col=1)
+            level(price, f"{kr(price)} (närmast)", color, "dot")
+    # Senaste kurs som en mörk etikett, som i en handelsapp
+    # (innanför grafens högerkant, så den inte krockar med nivåetiketterna i marginalen)
+    fig.add_annotation(xref="paper", yref="y", x=1.0, y=r["close"], xanchor="right", showarrow=False,
+                       text=f"<b>{kr(r['close'])}</b>", font=dict(size=11, color="white"),
+                       bgcolor="#0f172a", borderpad=3)
+
+    colors = [up_c if c >= o else down_c for o, c in zip(df.Open, df.Close)]
+    fig.add_trace(go.Bar(x=df.index, y=df.Volume, name="Volym", marker_color=colors, opacity=0.5,
+                         showlegend=False), row=2, col=1)
     fig.add_trace(go.Scatter(x=df.index, y=df.VolMA20, name="Volym snitt 20d",
-                             line=dict(color="#f59e0b", width=1.2)), row=2, col=1)
-    fig.add_trace(go.Scatter(x=df.index, y=df.RSI14, name="RSI14", line=dict(color="#7c3aed", width=1.3)),
-                  row=3, col=1)
+                             line=dict(color="#64748b", width=1.2), showlegend=False), row=2, col=1)
+    fig.add_trace(go.Scatter(x=df.index, y=df.RSI14, name="RSI14", line=dict(color="#7c3aed", width=1.4),
+                             showlegend=False), row=3, col=1)
+    fig.add_hrect(y0=30, y1=70, fillcolor="#7c3aed", opacity=0.05, line_width=0, row=3, col=1)
     for y in (30, 70):
         fig.add_hline(y=y, line_color="#9ca3af", line_dash="dot", line_width=1, row=3, col=1)
 
-    start = df.index[-126] if len(df) > 126 else df.index[0]   # visa 6 mån från början
+    # Hoppa över helger OCH helgdagar (vardagar utan handel) så att det inte blir luckor
+    all_days = pd.bdate_range(df.index[0], df.index[-1])
+    holidays = [d.strftime("%Y-%m-%d") for d in all_days.difference(df.index)]
+    start = df.index[-63] if len(df) > 63 else df.index[0]      # visa 3 mån från början
     fig.update_layout(
-        height=760, margin=dict(l=10, r=10, t=40, b=10), separators=", ",
-        hovermode="x unified", showlegend=True, template="plotly_white",
-        legend=dict(orientation="h", y=-0.04, x=0, font=dict(size=11)),
+        height=820, margin=dict(l=10, r=120, t=40, b=10), separators=", ",
+        hovermode="x unified", template="plotly_white", bargap=0.1,
+        showlegend=True, legend=dict(orientation="h", x=1, xanchor="right", y=1.06, font=dict(size=11)),
         xaxis=dict(rangeslider=dict(visible=False),
                    rangeselector=dict(y=1.06, x=0, buttons=[
+                       dict(count=1, label="1 mån", step="month", stepmode="backward"),
                        dict(count=3, label="3 mån", step="month", stepmode="backward"),
                        dict(count=6, label="6 mån", step="month", stepmode="backward"),
                        dict(count=1, label="1 år", step="year", stepmode="backward"),
                        dict(step="all", label="2 år")])),
     )
-    fig.update_xaxes(rangebreaks=[dict(bounds=["sat", "mon"])], range=[start, df.index[-1]])
+    fig.update_xaxes(rangebreaks=[dict(bounds=["sat", "mon"]), dict(values=holidays)],
+                     range=[start - pd.Timedelta(days=1), df.index[-1] + pd.Timedelta(days=2)],
+                     showspikes=True, spikemode="across", spikethickness=1, spikecolor="#94a3b8",
+                     spikedash="dot", gridcolor="#f1f5f9", hoverformat="%-d %b %Y")
+    fig.update_yaxes(gridcolor="#f1f5f9", showspikes=True, spikethickness=1, spikecolor="#94a3b8",
+                     spikedash="dot")
     fig.update_yaxes(title_text="SEK", row=1, col=1)
-    fig.update_yaxes(title_text="RSI", range=[0, 100], row=3, col=1)
-    # Startläge: y-axeln anpassad efter de visade 6 månaderna
+    fig.update_yaxes(title_text="Volym", row=2, col=1)
+    fig.update_yaxes(title_text="RSI", range=[0, 100], tickvals=[30, 50, 70], row=3, col=1)
+    # Startläge: kursaxeln anpassad efter de visade 3 månaderna,
     # och utökad så att närmaste stöd och motstånd alltid syns.
     near = [x for x in (r["support"], r["resistance"]) if x]
     vis = df.loc[start:]
@@ -207,6 +231,15 @@ def chart(r) -> str:
 # Plotly gör inte det av sig självt.
 FIT_Y_JS = """
 var gd = document.getElementById('{plot_id}');
+// Svenska månads- och dagnamn (Plotly har bara engelska inbyggt)
+Plotly.register({moduleType: 'locale', name: 'sv', dictionary: {}, format: {
+  days: ['söndag','måndag','tisdag','onsdag','torsdag','fredag','lördag'],
+  shortDays: ['sön','mån','tis','ons','tor','fre','lör'],
+  months: ['januari','februari','mars','april','maj','juni','juli','augusti',
+           'september','oktober','november','december'],
+  shortMonths: ['jan','feb','mar','apr','maj','jun','jul','aug','sep','okt','nov','dec'],
+  date: '%Y-%m-%d', decimal: ',', thousands: ' '}});
+Plotly.relayout(gd, {'xaxis.tickformat': '%-d %b', 'xaxis3.tickformat': '%-d %b'});
 function fitY() {
   var xr = gd._fullLayout.xaxis.range, t = gd._fullData[0];
   var a = new Date(xr[0]), b = new Date(xr[1]), lo = Infinity, hi = -Infinity;
@@ -223,6 +256,11 @@ gd.on('plotly_relayout', function (ev) {
   if (keys.some(function (k) { return k.indexOf('xaxis') === 0; })) fitY();
 });
 """
+
+
+def is_near(text: str) -> bool:
+    """'Nära stöd/motstånd' är svagare än övriga händelser och visas bara på vissa ställen."""
+    return text.startswith("Nära")
 
 
 def stock_page(r, rs_row, n_rs: int) -> str:
@@ -250,13 +288,21 @@ def stock_page(r, rs_row, n_rs: int) -> str:
                               "up" if ret >= 0 else "down"))
     facts_html = "".join(f'<div><span class="muted">{e(k)}</span><b class="{c}">{e(v)}</b></div>'
                          for k, v, c in facts)
-    log = "".join(f'<li><span class="muted">{d}</span> <span class="badge {KIND_CSS[k]}">{e(t)}</span></li>'
-                  for d, k, t in r["log"]) or "<li class='muted'>Inga händelser senaste 30 dagarna</li>"
-    body = f"""<h2>{e(name(r['ticker']))} <span class="muted">{e(r['ticker'])}</span></h2>
+    # Loggen visar bara riktiga händelser (inte "Nära ..."), de 10 senaste först
+    # och resten bakom en "Visa fler"-knapp.
+    li = [f'<li><span class="muted">{d}</span> <span class="badge {KIND_CSS[k]}">{e(t)}</span></li>'
+          for d, k, t in r["log"] if not is_near(t)]
+    log = "".join(li[:10]) or "<li class='muted'>Inga händelser senaste 30 handelsdagarna</li>"
+    if len(li) > 10:
+        log += (f'<li><details><summary>Visa {len(li) - 10} äldre</summary>'
+                f'<ul class="log">{"".join(li[10:])}</ul></details></li>')
+    body = f"""<h2>{e(name(r['ticker']))} <span class="muted">{e(r['ticker'])}</span>
+<span class="price">{kr(r['close'])} kr</span>
+<span class="{'up' if r['change'] >= 0 else 'down'}">{pct(r['change'])}</span></h2>
 <p>{badges(r['events'])}</p>
-<div class="facts">{facts_html}</div>
-<h2>Graf</h2><div class="card">{chart(r)}</div>
-<h2>Händelser senaste 30 handelsdagarna</h2><div class="card"><ul class="log">{log}</ul></div>
+<div class="card">{chart(r)}</div>
+<div class="cols"><div><h2>Nyckeltal</h2><div class="facts">{facts_html}</div></div>
+<div><h2>Händelser senaste 30 handelsdagarna</h2><div class="card"><ul class="log">{log}</ul></div></div></div>
 <p class="muted">Streckade linjer = automatiskt hittade stöd (grönt) och motstånd (rött);
 siffran i parentes är hur många gånger kursen vänt där. Se <a href="../om.html">hur det fungerar</a>.</p>"""
     return page(f"{name(r['ticker'])} – Swingtool", body, depth=1, date=date)
@@ -281,10 +327,14 @@ def index_page(results, watchlist, rs, date) -> str:
 <div>{badges(r['events'])}</div></div>""")
 
     # Dagens händelser i övriga aktier
-    others = [r for r in results if r["ticker"] not in watchlist and r["events"]]
+    # Bara riktiga händelser (brutna nivåer, MA-kors, RSI, hög volym). "Nära stöd/motstånd"
+    # gäller nästan alla aktier varje dag – sortera på "Till stöd" i tabellen istället.
+    others = [(r, [ev for ev in r["events"] if not is_near(ev[1])])
+              for r in results if r["ticker"] not in watchlist]
+    others = [(r, evs) for r, evs in others if evs]
     other_html = "".join(f'<li><a href="aktie/{slug(r["ticker"])}.html">{e(name(r["ticker"]))}</a> '
-                         f'{kr(r["close"])} ({pct(r["change"])}) {badges(r["events"])}</li>'
-                         for r in others) or "<li class='muted'>Inga</li>"
+                         f'{kr(r["close"])} ({pct(r["change"])}) {badges(evs)}</li>'
+                         for r, evs in others) or "<li class='muted'>Inga</li>"
 
     # Tabell över alla
     def num(v, fmt):
@@ -295,6 +345,7 @@ def index_page(results, watchlist, rs, date) -> str:
         t = r["ticker"]
         x = rs.loc[t] if t in rs.index else {}
         trend, tcls = trend_text(r)
+        n_ev = sum(not is_near(t) for _, t in r["events"])     # riktiga händelser idag
         dsup = r["support"] / r["close"] - 1 if r["support"] else float("nan")
         dres = r["resistance"] / r["close"] - 1 if r["resistance"] else float("nan")
         rows.append(
@@ -305,7 +356,7 @@ def index_page(results, watchlist, rs, date) -> str:
             + f'<td class="{tcls}">{trend}</td><td data-v="{r["rsi"]:.2f}">{r["rsi"]:.0f}</td>'
             + f'<td data-v="{r["volratio"]:.3f}">{dec1(r["volratio"])}</td>'
             + num(dsup, pct) + num(dres, pct)
-            + f'<td data-v="{len(r["events"])}">{len(r["events"]) or ""}</td></tr>')
+            + f'<td data-v="{n_ev}">{n_ev or ""}</td></tr>')
     heads = ["Aktie", "Kurs", "Idag", "1 mån", "3 mån", "6 mån", "12 mån", "Trend", "RSI",
              "Vol x", "Till stöd", "Till motst.", "Händ."]
     table = ('<div class="tablewrap"><table id="alla"><thead><tr>'
@@ -317,7 +368,9 @@ tekniska köp/säljregler på den här datan <b>inte</b> slog slumpen eller en i
 använd händelserna som anledning att titta närmare, och väg in det fundamentala själv.
 <a href="om.html">Läs mer</a>.</div>
 <h2>Bevakningslistan</h2><div class="grid">{''.join(cards)}</div>
-<h2>Dagens händelser i övriga aktier</h2><div class="card"><ul class="log">{other_html}</ul></div>
+<h2>Dagens händelser i övriga aktier ({len(others)})</h2>
+<p class="muted">Brutna nivåer, korsade medelvärden, RSI och hög volym. Aktier nära en nivå hittar du
+genom att sortera tabellen på "Till stöd" eller "Till motst.".</p><div class="card"><ul class="log">{other_html}</ul></div>
 <h2>Alla aktier ({len(results)})</h2>
 <input type="search" placeholder="Sök aktie ..." oninput="filterTable(this)">
 <p class="muted">Klicka på en rubrik för att sortera. ★ = bevakningslistan. 1–12 mån inkl. utdelning.</p>
