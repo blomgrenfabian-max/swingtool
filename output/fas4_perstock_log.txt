@@ -1,0 +1,68 @@
+FAS 4 – bolagsspecifika regler, Large Cap
+Träning 2013–2019, test 2020–2026. Fördel = avkastning per dag i positionen minus slumpköp
+med samma utgång, uppräknad till årstakt (x 250 dagar). Alla siffror nedan i %/år i marknaden.
+Par (bolag, regel) med minst 8 affärer i träningen: 558, bolag: 87
+
+1) Varje regel i snitt över alla bolag (fördel mot slump)
+regel              träning      test  affärer test  andel bolag >0 i test
+utbrott_trail       +0,4 %    -1,5 %          1946  49%
+utbrott_kort        +2,7 %    -2,5 %          2739  41%
+stöd_studs          +3,3 %    -3,9 %          3585  43%
+topp50_trail        -2,6 %    -8,3 %          1203  33%
+ma50_kors           -1,8 %    +3,2 %          2357  61%
+översåld           +17,3 %    -3,9 %           772  48%
+rekyl_upptrend      -0,9 %   -13,7 %          1129  35%
+
+2) Håller fördelen i sig? Rangkorrelation mellan fördel i träning och i test
+   alla par:                     +0.080
+   inom varje bolag (regelvalet): +0.055   (p = 0.118, 0 = ingen koppling, 1 = perfekt)
+
+3) Bästa regeln per bolag (vald på träningen), mätt i testet
+   bolag: 87
+   fördel i träning (snitt):           +34,3 %
+   fördel i test (snitt):              -1,0 %   95 % KI -9,2 % till +7,4 %
+   snitt av alla regler i test:        -4,0 %
+   vald regel minus snittregel i test: +3,0 %   95 % KI -4,0 % till +9,9 %
+   valda regeln slog slumpen i test:   51% av bolagen (alla par: 44%)
+   valda regeln slog snittregeln:      55% av bolagen
+   valda regeln netto efter kostnad:   -2,5 % (köp och behåll: ca +10 %/år)
+
+   Vilken regel valdes hur ofta:
+     översåld         27
+     stöd_studs       19
+     utbrott_kort     14
+     rekyl_upptrend   11
+     ma50_kors        8
+     utbrott_trail    5
+     topp50_trail     3
+
+4) De 10 starkaste paren (bolag, regel) i träningen – hur gick det sedan?
+bolag              regel              träning   n      test   n
+Addtech            översåld          +110,9 %   8    +0,5 %   9
+Hexagon            översåld          +108,9 %  11   +29,9 %  16
+Latour             översåld           +97,9 %   9   -11,0 %  13
+Epiroc             stöd_studs         +91,7 %  10   -20,3 %  52
+Camurus            ma50_kors          +89,4 %  14    -4,0 %  26
+Embracer           stöd_studs         +81,6 %  14  +139,8 %  20
+Sobi               utbrott_kort       +81,4 %  17    -8,9 %  31
+SSAB               rekyl_upptrend     +79,8 %  11   +10,9 %  23
+Vitrolife          utbrott_kort       +74,5 %  26   -11,8 %  26
+Swedbank           översåld           +69,1 %  12   +17,5 %   7
+
+5) Bevakningslistan: bästa regel i träningen -> utfall i testet
+   Boliden        utbrott_trail    träning +31,7 % (27 aff.)  test +1,6 % (24 aff.)
+   Investor       stöd_studs       träning +28,8 % (34 aff.)  test +13,2 % (43 aff.)
+   Volvo          utbrott_kort     träning +3,4 % (48 aff.)  test +9,1 % (38 aff.)
+   AstraZeneca    översåld         träning +60,9 % (9 aff.)  test -0,1 % (12 aff.)
+   ABB            rekyl_upptrend   träning +20,8 % (19 aff.)  test +24,0 % (22 aff.)
+   Atlas Copco A  stöd_studs       träning +17,0 % (47 aff.)  test +31,9 % (53 aff.)
+   Saab           utbrott_kort     träning +47,6 % (24 aff.)  test +14,4 % (37 aff.)
+   Ericsson       stöd_studs       träning +26,5 % (43 aff.)  test -11,3 % (27 aff.)
+   Hexagon        översåld         träning +108,9 % (11 aff.)  test +29,9 % (16 aff.)
+   Evolution      utbrott_trail    träning +10,0 % (16 aff.)  test +56,7 % (15 aff.)
+   H&M            topp50_trail     träning +28,0 % (10 aff.)  test +7,2 % (12 aff.)
+   EQT            för kort historik för träning (bara testperiod: bästa ma50_kors +65,2 % på 26 affärer – efterhandsval, inte ett test)
+   SEB            översåld         träning +42,8 % (10 aff.)  test -61,3 % (10 aff.)
+   Sandvik        stöd_studs       träning +3,7 % (50 aff.)  test -13,8 % (50 aff.)
+   Nibe           översåld         träning +42,4 % (12 aff.)  test +119,0 % (17 aff.)
+   Sinch          stöd_studs       träning +16,8 % (27 aff.)  test +14,3 % (39 aff.)

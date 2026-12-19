@@ -12,6 +12,7 @@ swingtool/
 ├── RAPPORT.md            fas 1-rapporten
 ├── RAPPORT_FAS2.md       fas 2-rapporten (många aktier, walk-forward, certifikat)
 ├── RAPPORT_FAS3.md       fas 3-rapporten (trendföljning, relativ styrka, kvällsrapport)
+├── RAPPORT_FAS4.md       fas 4-rapporten (olika regler för olika bolag?)
 ├── config.toml           bevakningslista och larmgränser för kvällsrapporten
 ├── .github/workflows/    automatisk körning varje vardagskväll (GitHub Actions)
 ├── swing/                själva biblioteket
@@ -36,6 +37,7 @@ swingtool/
 │   ├── scan.py           fas 2: daglig skanner -> rapport + grafer för dagens signaler
 │   ├── trend.py          fas 3: trendföljning med släpande stop
 │   ├── momentum.py       fas 3: relativ styrka
+│   ├── perstock.py       fas 4: bästa regel per bolag – håller den?
 │   ├── evening.py        KVÄLLSRAPPORT för bevakningslistan + Telegram-larm
 │   └── build_site.py     WEBBSIDAN: översikt + en sida per aktie (-> mappen site/)
 ├── data/                 cache av nedladdad data (skapas automatiskt)
@@ -66,6 +68,9 @@ python scripts/scan.py largecap          # dagens signaler -> output/scan/<datum
 # Fas 3
 python scripts/trend.py largecap         # ~3 min
 python scripts/momentum.py largecap      # ~1 min
+
+# Fas 4
+python scripts/perstock.py               # ~7 min, --reuse räknar om statistiken snabbt
 python scripts/build_site.py             # webbsidan -> öppna site/index.html
 python scripts/evening.py                # kvällsrapporten (det du kör varje kväll)
 python scripts/evening.py --no-send      # ... utan att skicka till Telegram
