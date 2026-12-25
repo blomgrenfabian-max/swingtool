@@ -126,8 +126,54 @@ def fetch_fundamentals(ticker: str, use_cache: bool = True) -> dict:
     except Exception:                                       # noqa: BLE001
         pass
 
+    f["estimates"] = fetch_estimates(tk)
     cache.write_text(json.dumps(f, ensure_ascii=False))
+    time.sleep(0.5)                       # var snäll mot Yahoo – för många anrop ger spärr
     return f
+
+
+def _row(df, key: str = "0q") -> dict:
+    """En rad ur Yahoos prognostabeller som dict, med None i stället för NaN/0."""
+    if df is None or not len(df) or key not in df.index:
+        return {}
+    out = {}
+    for k, v in df.loc[key].to_dict().items():
+        if isinstance(v, str):
+            out[k] = v
+        else:
+            v = _num(v)
+            out[k] = None if v is None or (v == 0 and k not in ("upLast7days", "upLast30days",
+                                                                 "downLast30days", "downLast7Days")) else v
+    return out
+
+
+def fetch_estimates(tk) -> dict:
+    """Analytikernas förväntningar inför NÄSTA rapport ("0q" = kvartalet som rapporteras härnäst).
+
+    eps       vinst per aktie: snitt, lägsta, högsta, antal analytiker, samma kvartal i fjol
+    revenue   försäljning: samma uppgifter
+    trend     vinstprognosen nu jämfört med 7/30/60/90 dagar sedan (höjs eller sänks den?)
+    revisions antal analytiker som höjt/sänkt prognosen senaste 7/30 dagarna
+    history   de senaste kvartalen: utfall mot prognos (slog bolaget förväntningarna?)
+    Saknas uppgifterna (vanligt för mindre bolag) blir det tomma dicts.
+    """
+    est = {"eps": {}, "revenue": {}, "trend": {}, "revisions": {}, "history": []}
+    for attempt in range(2):
+        try:
+            est["eps"] = _row(tk.earnings_estimate)
+            est["revenue"] = _row(tk.revenue_estimate)
+            est["trend"] = _row(tk.eps_trend)
+            est["revisions"] = _row(tk.eps_revisions)
+            h = tk.earnings_history
+            if h is not None and len(h):
+                est["history"] = [
+                    {"quarter": pd.Timestamp(q).date().isoformat(), "actual": _num(r.get("epsActual")),
+                     "estimate": _num(r.get("epsEstimate")), "surprise": _num(r.get("surprisePercent"))}
+                    for q, r in h.iterrows()]
+            break
+        except Exception:                                   # noqa: BLE001
+            time.sleep(3 * (attempt + 1))
+    return est
 
 
 # ---------------------------------------------------------------------------
