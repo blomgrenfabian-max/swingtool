@@ -15,10 +15,14 @@ import html
 import json
 import shutil
 import sys
+import os
 import tomllib
 import warnings
+from datetime import date as _date
 from pathlib import Path
+from urllib.parse import quote
 
+import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
@@ -26,10 +30,14 @@ from plotly.subplots import make_subplots
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from swing.analysis import analyse, kr, pct, relative_strength  # noqa: E402
+from swing.data import fetch  # noqa: E402
+from swing.fundamentals import (WINDOWS, explain, fetch_fundamentals,  # noqa: E402
+                                merge_report_history, report_reactions, returns)
 from swing.universe import get, name  # noqa: E402
 
 warnings.filterwarnings("ignore")
 SITE = ROOT / "site"
+TODAY = _date.today()
 e = html.escape
 
 CSS = """
@@ -70,6 +78,26 @@ input[type=search] { padding:8px 10px; width:100%; max-width:320px; border:1px s
 .note { background:#fff7ed; border:1px solid #fed7aa; border-radius:8px; padding:10px 12px; font-size:14px; }
 footer { color:var(--muted); font-size:13px; padding:24px 16px; max-width:1200px; margin:0 auto; }
 ul.log { list-style:none; padding:0; margin:0; } ul.log li { padding:4px 0; border-bottom:1px solid var(--line); }
+ul.log li:last-child { border-bottom:none; }
+.badge.warn { color:#b45309; border-color:#f59e0b; background:#fffbeb; font-weight:600; }
+td.warn { color:#b45309; font-weight:600; }
+.card h3 { font-size:15px; margin:4px 0 8px; } .card h3 ~ h3 { margin-top:16px; }
+.card p { margin:6px 0; }
+.cols > div > .card { height:100%; }
+.cols { margin-top:16px; } .cols.top { margin-top:0; } .cols h2 { margin-top:8px; }
+table.mini, table.kv { font-size:13px; background:transparent; margin:8px 0; }
+table.mini th { background:#f1f5f9; cursor:default; position:static; }
+table.mini td, table.mini th { padding:4px 6px; }
+table.kv td { white-space:normal; text-align:left; padding:5px 6px; vertical-align:top; }
+table.kv td:first-child { width:42%; }
+.pills { display:flex; flex-wrap:wrap; gap:6px; }
+a.pill { display:inline-block; padding:4px 10px; border:1px solid var(--line); border-radius:999px;
+         text-decoration:none; color:var(--info); font-size:13px; background:#f8fafc; }
+a.pill:hover { background:#eef2ff; border-color:#c7d2fe; }
+svg.spark { width:100%; height:40px; display:block; margin:6px 0 4px; }
+.facts.market { grid-template-columns:repeat(5,1fr); }
+@media (max-width:700px) { .facts.market { grid-template-columns:repeat(2,1fr); } }
+.facts.market span { display:block; }
 """
 
 SORT_JS = """
@@ -178,6 +206,19 @@ def chart(r) -> str:
                        text=f"<b>{kr(r['close'])}</b>", font=dict(size=11, color="white"),
                        bgcolor="#0f172a", borderpad=3)
 
+    # Rapporter (R) och utdelningar (U) som lodräta linjer – förklarar många kursgap
+    marks = [(d, "R", "#7c3aed") for d in r.get("past_reports", [])]
+    marks += [(d, "U", "#0891b2") for d, _ in r.get("fund", {}).get("dividends", [])]
+    for d, label, color in marks:
+        ts = pd.Timestamp(d)
+        if not (df.index[0] <= ts <= df.index[-1]):
+            continue
+        fig.add_vline(x=ts, line_color=color, line_dash="dot", line_width=1, opacity=0.7,
+                      row=1, col=1)
+        fig.add_annotation(x=ts, yref="y domain", y=1.0, text=label, showarrow=False,
+                           font=dict(size=10, color="white"), bgcolor=color, borderpad=2,
+                           yanchor="bottom", row=1, col=1)
+
     colors = [up_c if c >= o else down_c for o, c in zip(df.Open, df.Close)]
     fig.add_trace(go.Bar(x=df.index, y=df.Volume, name="Volym", marker_color=colors, opacity=0.5,
                          showlegend=False), row=2, col=1)
@@ -258,6 +299,216 @@ gd.on('plotly_relayout', function (ev) {
 """
 
 
+# ---------------------------------------------------------------------------
+# Fundamentalt: "varför står aktien här?", nyckeltal, analytiker, rapporter, nyheter
+# ---------------------------------------------------------------------------
+MONTHS_SV = ["jan", "feb", "mar", "apr", "maj", "jun", "jul", "aug", "sep", "okt", "nov", "dec"]
+
+
+def date_sv(d: str) -> str:
+    """'2027-02-03' -> '3 feb 2027'."""
+    t = pd.Timestamp(d)
+    return f"{t.day} {MONTHS_SV[t.month - 1]} {t.year}"
+
+
+def days_until(d: str | None) -> int | None:
+    return (pd.Timestamp(d).date() - TODAY).days if d else None
+
+
+def report_badge(f: dict, max_days: int = 14) -> str:
+    """Varning när en rapport närmar sig – då kan kursen hoppa kraftigt."""
+    n = days_until(f.get("next_report"))
+    if n is None or n > max_days:
+        return ""
+    when = "idag" if n == 0 else "imorgon" if n == 1 else f"om {n} dagar"
+    return (f'<span class="badge warn">Rapport {when} ({date_sv(f["next_report"])[:-5]})</span>')
+
+
+def search_name(ticker: str) -> str:
+    """Bolagsnamn att söka nyheter på: 'Atlas Copco A' -> 'Atlas Copco'."""
+    n = name(ticker)
+    return n[:-2] if n[-2:] in (" A", " B", " C") else n
+
+
+def news_links(r) -> str:
+    """Länkar som öppnar en sökning på bolaget. Inget hämtas automatiskt härifrån.
+
+    DI-länken söker bara på di.se senaste månaden; är du inloggad på DI i
+    webbläsaren kan du läsa artiklarna direkt.
+    """
+    q = search_name(r["ticker"])
+    g = "https://www.google.com/search?tbs=qdr:m&q="
+    links = [
+        ("Dagens Industri", g + quote(f"site:di.se {q}")),
+        ("Google Nyheter", f"https://news.google.com/search?q={quote(q)}&hl=sv&gl=SE&ceid=SE:sv"),
+        ("Placera", g + quote(f"site:placera.se {q}")),
+        ("Affärsvärlden", g + quote(f"site:affarsvarlden.se {q}")),
+        ("Pressmeddelanden", g + quote(f"{q} pressmeddelande")),
+    ]
+    site_url = r["fund"].get("website")
+    if site_url and site_url.startswith("http"):
+        links.append(("Bolagets webbplats", site_url))
+    return "".join(f'<a class="pill" href="{e(u)}" target="_blank" rel="noopener">{e(t)} ↗</a>'
+                   for t, u in links)
+
+
+def fmt_pct_signed(x) -> str:
+    return "–" if x is None or pd.isna(x) else pct(x)
+
+
+def why_card(r) -> str:
+    """Aktien mot börsen och sektorn + rörelser vid tidigare rapporter."""
+    w = r["why"]
+    sector = r["fund"].get("sector")
+    rows = []
+    for lab, _ in WINDOWS:
+        s, m, sec = w["stock"].get(lab), w["index"].get(lab), w["sector"].get(lab)
+        own = s - (sec if sec is not None and not pd.isna(sec) else m) if not pd.isna(s) else np.nan
+        cls = lambda x: "" if x is None or pd.isna(x) else ("up" if x >= 0 else "down")  # noqa: E731
+        rows.append(f"<tr><td>{lab}</td><td class='{cls(s)}'>{fmt_pct_signed(s)}</td>"
+                    f"<td class='{cls(m)}'>{fmt_pct_signed(m)}</td><td class='{cls(sec)}'>{fmt_pct_signed(sec)}</td>"
+                    f"<td class='{cls(own)}'><b>{fmt_pct_signed(own)}</b></td></tr>")
+    sector_head = f"Sektorn ({e(sector.lower())})" if sector else "Sektorn"
+    table = (f"<table class='mini'><thead><tr><th>Period</th><th>Aktien</th><th>OMXS30</th>"
+             f"<th>{sector_head}</th><th>Bolagets egen</th></tr></thead><tbody>{''.join(rows)}</tbody></table>")
+    text = "".join(f"<p>{e(t)}</p>" for t in w["text"] if t)
+
+    reac = r.get("reactions") or []
+    if reac:
+        avg = np.nanmean([abs(x["move"]) for x in reac])
+        items = "".join(f"<li><span class='muted'>{date_sv(x['date'])}</span> "
+                        f"<b class='{'up' if x['move'] >= 0 else 'down'}'>{pct(x['move'])}</b> "
+                        f"<span class='muted'>({fmt_pct_signed(x['vs_index'])} mot börsen)</span></li>"
+                        for x in reac)
+        reac_html = (f"<h3>Tidigare rapporter</h3><p class='muted'>Kursrörelse dagen före till dagen efter. "
+                     f"I snitt ±{abs(avg):.0%} – med X5-certifikat blir det ×5.</p><ul class='log'>{items}</ul>")
+    else:
+        reac_html = ("<p class='muted'>Rörelser vid tidigare rapporter visas här när sidan sparat "
+                     "rapportdatum en tid (Yahoo ger bara nästa datum).</p>")
+    return (f"<div class='card'><h3>Varför står aktien här?</h3>{text}{table}"
+            f"<p class='muted'>\"Bolagets egen\" = aktien minus sektorn (utan utdelningar). "
+            f"Stor egen rörelse betyder oftast rapport, nyhet eller ändrade förväntningar – läs vidare nedan.</p>"
+            f"{reac_html}<h3>Läs vidare</h3><div class='pills'>{news_links(r)}</div></div>")
+
+
+def fund_card(r) -> str:
+    """Nyckeltal, analytiker och kalender från Yahoo."""
+    f = r["fund"]
+    if not f:
+        return "<div class='card'><h3>Analytiker och nyckeltal</h3><p class='muted'>Inga uppgifter från Yahoo idag.</p></div>"
+
+    def num1(x, suffix=""):
+        return "–" if x is None else f"{x:.1f}{suffix}".replace(".", ",")
+
+    rows = []
+    if f.get("analysts"):
+        cons = f" · snittbetyg <b>{e(f['consensus'])}</b>" if f.get("consensus") else ""
+        rows.append(("Analytiker", f"{f['analysts']} st{cons}"))
+    if f.get("target_mean"):
+        up = f["target_mean"] / r["close"] - 1
+        span = (f"<br><span class='muted'>spann {kr(f['target_low'])} – {kr(f['target_high'])}</span>"
+                if f.get("target_low") and f.get("target_high") else "")
+        rows.append(("Riktkurs (snitt)", f"{kr(f['target_mean'])} kr "
+                     f"<b class='{'up' if up >= 0 else 'down'}'>({pct(up)})</b>{span}"))
+    nr = f.get("next_report")
+    if nr:
+        n = days_until(nr)
+        rows.append(("Nästa rapport", f"{date_sv(nr)} <span class='muted'>(om {n} dagar)</span>"))
+    if f.get("ex_dividend"):
+        lbl = "Nästa x-dag" if days_until(f["ex_dividend"]) >= 0 else "Senaste x-dag"
+        rows.append((lbl, date_sv(f["ex_dividend"])))
+    if f.get("market_cap"):
+        rows.append(("Börsvärde", f"{f['market_cap'] / 1e9:,.0f} mdr kr".replace(",", " ")))
+    pe = num1(f.get("pe"))
+    if f.get("forward_pe"):
+        pe += f" <span class='muted'>(framåt {num1(f['forward_pe'])})</span>"
+    rows.append(("P/E", pe))
+    rows.append(("Direktavkastning", num1(f.get("dividend_yield"), " %")))
+    if f.get("revenue_growth") is not None:
+        rows.append(("Försäljningstillväxt", f"{pct(f['revenue_growth'])} "
+                     "<span class='muted'>(senaste kvartalet mot året före)</span>"))
+    if f.get("profit_margin") is not None:
+        rows.append(("Vinstmarginal", f"{f['profit_margin']:.0%}".replace(".", ",")))
+    if f.get("sector"):
+        ind = f" <span class='muted'>· {e(f['industry'])}</span>" if f.get("industry") else ""
+        rows.append(("Sektor", f"{e(f['sector'])}{ind}"))
+    note = ""
+    if f.get("financial_currency") and f["financial_currency"] != "SEK":
+        note = (f"<p class='muted'>Bolaget redovisar i {e(f['financial_currency'])}; "
+                "vissa nyckeltal kan därför vara missvisande hos Yahoo.</p>")
+    body = "".join(f"<tr><td class='muted'>{k}</td><td>{v}</td></tr>" for k, v in rows)
+    summary = (f"<details><summary>Om bolaget (engelska, från Yahoo)</summary>"
+               f"<p class='muted'>{e(f['summary'])}</p></details>") if f.get("summary") else ""
+    return (f"<div class='card'><h3>Analytiker och nyckeltal</h3><table class='kv'>{body}</table>{note}"
+            f"<p class='muted'>Riktkurser och betyg släpar ofta efter kursen och säger lite om de "
+            f"närmaste veckorna. Rapportdagen betyder mer för en swingaffär: då kan kursen hoppa.</p>"
+            f"{summary}</div>")
+
+
+def sparkline(r, days: int = 63) -> str:
+    """Liten kursgraf (SVG) för korten på startsidan, senaste ~3 månaderna."""
+    c = r["df"]["Close"].iloc[-days:].to_numpy()
+    if len(c) < 5:
+        return ""
+    w, h = 220, 40
+    lo, hi = c.min(), c.max()
+    ys = h - 2 - (c - lo) / (hi - lo or 1) * (h - 4)
+    xs = np.linspace(1, w - 1, len(c))
+    pts = " ".join(f"{x:.1f},{y:.1f}" for x, y in zip(xs, ys))
+    color = "#15803d" if c[-1] >= c[0] else "#b91c1c"
+    return (f'<svg class="spark" viewBox="0 0 {w} {h}" preserveAspectRatio="none">'
+            f'<polyline fill="none" stroke="{color}" stroke-width="1.6" points="{pts}"/></svg>')
+
+
+def market_panel(results, omx: pd.DataFrame) -> str:
+    """Marknadsläget: OMXS30 och hur många aktier som är i upptrend (bredd)."""
+    c = omx["Close"]
+    ma50, ma200 = c.rolling(50).mean().iloc[-1], c.rolling(200).mean().iloc[-1]
+    last, chg = c.iloc[-1], c.iloc[-1] / c.iloc[-2] - 1
+    trend = ("Upptrend", "up") if last > ma50 and last > ma200 else \
+        ("Nedtrend", "down") if last < ma50 and last < ma200 else ("Blandad", "")
+    ret = returns(c)
+    n = len(results)
+    over50 = sum(r["close"] > r["ma50"] for r in results) / n
+    over200 = sum(r["close"] > r["ma200"] for r in results) / n
+    upday = sum(r["change"] > 0 for r in results) / n
+    if over200 >= 0.6:
+        mood = "Bred styrka: de flesta aktier är över sitt 200-dagarssnitt."
+    elif over200 <= 0.4:
+        mood = "Svag bredd: de flesta aktier är under sitt 200-dagarssnitt – motvind för köp."
+    else:
+        mood = "Splittrad marknad: ungefär hälften av aktierna är i upptrend."
+    tiles = [
+        ("OMXS30", f"{kr(last)}", f"<span class='{'up' if chg >= 0 else 'down'}'>{pct(chg)} idag</span>"),
+        ("Trend OMXS30", f"<span class='{trend[1]}'>{trend[0]}</span>",
+         f"1 mån {fmt_pct_signed(ret['1 mån'])} · 3 mån {fmt_pct_signed(ret['3 mån'])}"),
+        ("Över MA50", f"{over50:.0%}", "av aktierna"),
+        ("Över MA200", f"{over200:.0%}", "av aktierna"),
+        ("Steg idag", f"{upday:.0%}", f"av {n} aktier"),
+    ]
+    t = "".join(f"<div><span class='muted'>{a}</span><b>{b}</b><span class='muted'>{c_}</span></div>"
+                for a, b, c_ in tiles)
+    return f"<div class='facts market'>{t}</div><p class='muted'>{mood}</p>"
+
+
+def upcoming_reports(results, watchlist, days: int = 30, min_rows: int = 8) -> str:
+    """Rapporter de närmaste `days` dagarna (minst `min_rows` st, även om de ligger längre fram)."""
+    rows = []
+    for r in results:
+        d = r["fund"].get("next_report")
+        n = days_until(d)
+        if n is not None and n >= 0:
+            star = " ★" if r["ticker"] in watchlist else ""
+            rows.append((n, f'<li><span class="muted">{date_sv(d)[:-5]}</span> '
+                            f'<a href="aktie/{slug(r["ticker"])}.html">{e(name(r["ticker"]))}</a>{star}'
+                            f' <span class="muted">om {n} d</span></li>'))
+    rows.sort(key=lambda x: x[0])
+    keep = [x for n, x in rows if n <= days]
+    if len(keep) < min_rows:
+        keep = [x for _, x in rows[:min_rows]]
+    return "".join(keep) or "<li class='muted'>Inga kända rapportdatum</li>"
+
+
 def is_near(text: str) -> bool:
     """'Nära stöd/motstånd' är svagare än övriga händelser och visas bara på vissa ställen."""
     return text.startswith("Nära")
@@ -299,16 +550,18 @@ def stock_page(r, rs_row, n_rs: int) -> str:
     body = f"""<h2>{e(name(r['ticker']))} <span class="muted">{e(r['ticker'])}</span>
 <span class="price">{kr(r['close'])} kr</span>
 <span class="{'up' if r['change'] >= 0 else 'down'}">{pct(r['change'])}</span></h2>
-<p>{badges(r['events'])}</p>
+<p>{report_badge(r['fund'])}{badges(r['events'])}</p>
 <div class="card">{chart(r)}</div>
-<div class="cols"><div><h2>Nyckeltal</h2><div class="facts">{facts_html}</div></div>
-<div><h2>Händelser senaste 30 handelsdagarna</h2><div class="card"><ul class="log">{log}</ul></div></div></div>
 <p class="muted">Streckade linjer = automatiskt hittade stöd (grönt) och motstånd (rött);
-siffran i parentes är hur många gånger kursen vänt där. Se <a href="../om.html">hur det fungerar</a>.</p>"""
+siffran i parentes är hur många gånger kursen vänt där. R = rapport, U = utdelning (x-dag).
+Se <a href="../om.html">hur det fungerar</a>.</p>
+<div class="cols"><div>{why_card(r)}</div><div>{fund_card(r)}</div></div>
+<div class="cols"><div><h2>Tekniska nyckeltal</h2><div class="facts">{facts_html}</div></div>
+<div><h2>Händelser senaste 30 handelsdagarna</h2><div class="card"><ul class="log">{log}</ul></div></div></div>"""
     return page(f"{name(r['ticker'])} – Swingtool", body, depth=1, date=date)
 
 
-def index_page(results, watchlist, rs, date) -> str:
+def index_page(results, watchlist, rs, date, omx) -> str:
     by_t = {r["ticker"]: r for r in results}
     # Bevakningslistan som kort
     cards = []
@@ -317,14 +570,15 @@ def index_page(results, watchlist, rs, date) -> str:
         if not r:
             continue
         trend, tcls = trend_text(r)
-        rank = (f"#{int(rs.loc[t, 'rang 12m'])} av {len(rs)}"
+        rank = (f"#{int(rs.loc[t, 'rang 12m'])}"
                 if t in rs.index and pd.notna(rs.loc[t, "rang 12m"]) else "–")
         cards.append(f"""<div class="card"><a class="title" href="aktie/{slug(t)}.html">{e(name(t))}</a>
 <span class="muted"> {e(t.replace('.ST', ''))}</span>
 <div><span class="price">{kr(r['close'])}</span> <span class="{'up' if r['change'] >= 0 else 'down'}">{pct(r['change'])}</span></div>
-<div class="muted"><span class="{tcls}">{trend}</span> · RSI {r['rsi']:.0f} · Vol {dec1(r['volratio'])}x · 12 mån {rank}</div>
+<div class="muted"><span class="{tcls}">{trend}</span> · RSI {r['rsi']:.0f} · Vol {dec1(r['volratio'])}x · 1 år {rank}</div>
+{sparkline(r)}
 <div class="muted">Stöd {kr(r['support']) if r['support'] else '–'} · Motstånd {kr(r['resistance']) if r['resistance'] else '–'}</div>
-<div>{badges(r['events'])}</div></div>""")
+<div>{report_badge(r['fund'])}{badges(r['events'])}</div></div>""")
 
     # Dagens händelser i övriga aktier
     # Bara riktiga händelser (brutna nivåer, MA-kors, RSI, hög volym). "Nära stöd/motstånd"
@@ -348,6 +602,12 @@ def index_page(results, watchlist, rs, date) -> str:
         n_ev = sum(not is_near(t) for _, t in r["events"])     # riktiga händelser idag
         dsup = r["support"] / r["close"] - 1 if r["support"] else float("nan")
         dres = r["resistance"] / r["close"] - 1 if r["resistance"] else float("nan")
+        f = r["fund"]
+        target_up = f["target_mean"] / r["close"] - 1 if f.get("target_mean") else float("nan")
+        nrep = days_until(f.get("next_report"))
+        w = r["why"]
+        base = w["sector"]["3 mån"] if w["sector"]["3 mån"] is not None else w["index"]["3 mån"]
+        own3 = w["stock"]["3 mån"] - base if not pd.isna(w["stock"]["3 mån"]) else float("nan")
         rows.append(
             f'<tr><td><a href="aktie/{slug(t)}.html">{e(name(t))}</a>'
             f'{" ★" if t in watchlist else ""}</td>'
@@ -356,25 +616,31 @@ def index_page(results, watchlist, rs, date) -> str:
             + f'<td class="{tcls}">{trend}</td><td data-v="{r["rsi"]:.2f}">{r["rsi"]:.0f}</td>'
             + f'<td data-v="{r["volratio"]:.3f}">{dec1(r["volratio"])}</td>'
             + num(dsup, pct) + num(dres, pct)
-            + f'<td data-v="{n_ev}">{n_ev or ""}</td></tr>')
+            + f'<td data-v="{n_ev}">{n_ev or ""}</td>'
+            + num(own3, pct) + num(target_up, pct)
+            + (f'<td data-v="{nrep}" class="{"warn" if nrep <= 7 else ""}">{nrep} d</td>'
+               if nrep is not None and nrep >= 0 else '<td data-v="NaN">–</td>') + '</tr>')
     heads = ["Aktie", "Kurs", "Idag", "1 mån", "3 mån", "6 mån", "12 mån", "Trend", "RSI",
-             "Vol x", "Till stöd", "Till motst.", "Händ."]
+             "Vol x", "Till stöd", "Till motst.", "Händ.", "Egen 3 mån", "Riktkurs", "Rapport"]
     table = ('<div class="tablewrap"><table id="alla"><thead><tr>'
              + "".join(f'<th onclick="sortTable(this)">{h}</th>' for h in heads)
              + "</tr></thead><tbody>" + "".join(rows) + "</tbody></table></div>")
 
-    body = f"""<div class="note">Analysstöd, inte köp- eller säljråd. Backtester 2013–2026 visade att
-tekniska köp/säljregler på den här datan <b>inte</b> slog slumpen eller en indexfond efter kostnader –
-använd händelserna som anledning att titta närmare, och väg in det fundamentala själv.
-<a href="om.html">Läs mer</a>.</div>
+    body = f"""<div class="cols top"><div><h2>Marknaden</h2>{market_panel(results, omx)}</div>
+<div><h2>Kommande rapporter</h2><div class="card"><ul class="log">{upcoming_reports(results, watchlist)}</ul></div></div></div>
 <h2>Bevakningslistan</h2><div class="grid">{''.join(cards)}</div>
 <h2>Dagens händelser i övriga aktier ({len(others)})</h2>
 <p class="muted">Brutna nivåer, korsade medelvärden, RSI och hög volym. Aktier nära en nivå hittar du
 genom att sortera tabellen på "Till stöd" eller "Till motst.".</p><div class="card"><ul class="log">{other_html}</ul></div>
 <h2>Alla aktier ({len(results)})</h2>
 <input type="search" placeholder="Sök aktie ..." oninput="filterTable(this)">
-<p class="muted">Klicka på en rubrik för att sortera. ★ = bevakningslistan. 1–12 mån inkl. utdelning.</p>
-{table}"""
+<p class="muted">Klicka på en rubrik för att sortera. ★ = bevakningslistan. 1–12 mån inkl. utdelning.
+"Egen 3 mån" = aktien minus sin sektor (bolagsspecifik rörelse). "Riktkurs" = analytikernas snitt mot kursen.
+"Rapport" = dagar till nästa rapport.</p>
+{table}
+<div class="note">Analysstöd, inte köp- eller säljråd. Backtester 2013–2026 visade att tekniska köp/säljregler
+på den här datan <b>inte</b> slog slumpen eller en indexfond efter kostnader – använd sidan som underlag och
+väg in det fundamentala själv. <a href="om.html">Läs mer</a>.</div>"""
     return page("Swingtool – översikt", body, date=date)
 
 
@@ -403,6 +669,20 @@ två gånger. Nyare vändningar väger tyngre. I grafen visas de tre starkaste s
 <li><b>Korsade MA50/MA200</b>, samt <b>golden/death cross</b> när MA50 korsar MA200.</li>
 <li><b>RSI över 70 / under 30</b> och <b>hög volym</b> (minst 2 gånger snittet).</li>
 </ul>
+<h3>Varför står aktien här?</h3>
+<p>Aktiens kursutveckling jämförs med OMXS30 och med medianen för de andra bolagen på sidan i samma
+sektor (enligt Yahoo). <b>Bolagets egen</b> rörelse = aktien minus sektorn. Är den stor beror rörelsen
+troligen på bolaget självt – rapport, nyhet, ändrade förväntningar – och då är det värt att läsa
+nyheterna (länkarna till DI m.fl. öppnar en sökning på bolaget). Är den liten är det marknaden eller
+branschen som styr. Utdelningar räknas inte här, så en x-dag kan ge ett skenbart fall.</p>
+<h3>Analytiker, nyckeltal och rapporter</h3>
+<p>Antal analytiker, riktkurs och snittbetyg, P/E, direktavkastning, tillväxt och rapportdatum kommer från
+Yahoo Finance och kan vara ofullständiga. För bolag som redovisar i annan valuta (t.ex. AstraZeneca, EQT)
+visas inte framåtblickande P/E, eftersom Yahoo blandar valutor. Riktkurser följer ofta efter kursen och
+säger lite om de närmaste veckorna. <b>Rapportdagen</b> är viktigare för en swingaffär: då kan kursen hoppa
+flera procent, och med hävstång (certifikat) mångdubbelt. Sidan varnar två veckor innan.
+Yahoo ger bara nästa rapportdatum, så sidan sparar datumen varje kväll; med tiden visas tidigare
+rapporter (R) i grafen och hur mycket aktien brukar röra sig på dem.</p>
 <h3>Vad backtesterna visade</h3>
 <p>Under arbetet testades många regler på ~95 svenska storbolag 2013–2026, med courtage, spread och
 ärliga testmetoder (parametrar valda på tidigare år, jämförelse mot slumpvisa köp):
@@ -410,6 +690,21 @@ utbrott över motstånd, köp vid stöd, blankning vid nedbrott, släpande stop,
 marknadsfilter och relativ styrka. <b>Ingen regel gav en fördel som höll mot slumpen</b>, och
 en indexfond var svår att slå. Därför visar sidan läget och händelserna – besluten är dina.</p>
 </div>"""
+
+
+def load_report_history() -> dict:
+    """Tidigare sparade rapportdatum: från den publicerade sidan (på GitHub) eller lokalt."""
+    url = os.environ.get("SITE_URL")
+    if url:
+        try:
+            import requests
+            resp = requests.get(url.rstrip("/") + "/rapporter.json", timeout=20)
+            if resp.ok:
+                return resp.json()
+        except Exception as ex:                             # noqa: BLE001
+            print(f"  kunde inte läsa tidigare rapporter.json: {ex}")
+    local = SITE / "rapporter.json"
+    return json.loads(local.read_text()) if local.exists() else {}
 
 
 def main():
@@ -420,11 +715,40 @@ def main():
     results = []
     for n, t in enumerate(tickers, 1):
         try:
-            results.append(analyse(t, cfg["alerts"]))
+            r = analyse(t, cfg["alerts"])
         except Exception as ex:
             print(f"  hoppar över {t}: {ex}")
+            continue
+        try:
+            r["fund"] = fetch_fundamentals(t)
+        except Exception as ex:                             # noqa: BLE001
+            print(f"  inga fundamentala uppgifter för {t}: {ex}")
+            r["fund"] = {}
+        results.append(r)
         print(f"  {n}/{len(tickers)} {t}     ", end="\r")
     print()
+
+    # Börsen (OMXS30) och sektorerna att jämföra med
+    omx = fetch("^OMX", adjusted=False)
+    omx_ret = returns(omx["Close"])
+    for r in results:
+        r["ret"] = returns(r["df"]["Close"])
+    for r in results:
+        sec = r["fund"].get("sector")
+        peers = [p for p in results if p is not r and sec and p["fund"].get("sector") == sec]
+        sec_ret = ({lab: float(np.nanmedian([p["ret"][lab] for p in peers])) for lab, _ in WINDOWS}
+                   if len(peers) >= 3 else {lab: None for lab, _ in WINDOWS})
+        r["why"] = {"stock": r["ret"], "index": omx_ret, "sector": sec_ret,
+                    "text": [explain(r["ret"][lab], omx_ret[lab], sec_ret[lab], sec, lab)
+                             for lab in ("1 mån", "3 mån")]}
+
+    # Rapportdatum sparas över tid i rapporter.json på den publicerade sidan
+    history = load_report_history()
+    history = merge_report_history(history, {r["ticker"]: r["fund"] for r in results})
+    for r in results:
+        past = [d for d in history.get(r["ticker"], []) if d < TODAY.isoformat()]
+        r["past_reports"] = past
+        r["reactions"] = report_reactions(r["df"], omx["Close"], past)
     rs = relative_strength(tickers)
     # Vanligaste datumet = senaste handelsdag (en aktie utan handel idag ska inte styra)
     date = str(pd.Series([r["date"] for r in results]).mode()[0])
@@ -432,13 +756,14 @@ def main():
     if SITE.exists():
         shutil.rmtree(SITE)
     (SITE / "aktie").mkdir(parents=True)
-    (SITE / "index.html").write_text(index_page(results, watchlist, rs, date))
+    (SITE / "index.html").write_text(index_page(results, watchlist, rs, date, omx))
     (SITE / "om.html").write_text(page("Hur det fungerar – Swingtool", ABOUT, date=date))
     (SITE / "robots.txt").write_text("User-agent: *\nDisallow: /\n")
     (SITE / ".nojekyll").write_text("")
     for r in results:
         row = rs.loc[r["ticker"]] if r["ticker"] in rs.index else None
         (SITE / "aktie" / f"{slug(r['ticker'])}.html").write_text(stock_page(r, row, len(rs)))
+    (SITE / "rapporter.json").write_text(json.dumps(history, indent=0))
     (SITE / "data.json").write_text(json.dumps(
         {"date": date, "events": {r["ticker"]: [t for _, t in r["events"]] for r in results}},
         ensure_ascii=False, indent=1))
