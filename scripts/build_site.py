@@ -728,6 +728,10 @@ def main():
         print(f"  {n}/{len(tickers)} {t}     ", end="\r")
     print()
 
+    n_fund = sum(bool(r["fund"]) for r in results)
+    n_rep = sum(bool(r["fund"].get("next_report")) for r in results)
+    print(f"Fundamentala uppgifter: {n_fund}/{len(results)} aktier, rapportdatum: {n_rep}")
+
     # Börsen (OMXS30) och sektorerna att jämföra med
     omx = fetch("^OMX", adjusted=False)
     omx_ret = returns(omx["Close"])
@@ -745,6 +749,7 @@ def main():
     # Rapportdatum sparas över tid i rapporter.json på den publicerade sidan
     history = load_report_history()
     history = merge_report_history(history, {r["ticker"]: r["fund"] for r in results})
+    print(f"Rapporthistorik: {sum(len(v) for v in history.values())} datum för {len(history)} aktier")
     for r in results:
         past = [d for d in history.get(r["ticker"], []) if d < TODAY.isoformat()]
         r["past_reports"] = past
